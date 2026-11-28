@@ -17,7 +17,8 @@ const fullDate = date => formatDate(date, { weekday: 'short', day: 'numeric', mo
 export function setupCalendar({ getState, save, money }) {
   let selectedDate = localDate();
   let month = monthOf(selectedDate);
-  let listMode = 'upcoming';
+  let allBills = false;
+  let upcomingDate;
   let editingId, selectedOccurrence, scheduleOccurrence;
   const payments = () => getState().payments ?? [];
   const viewed = () => location.hash === '#calendar';
@@ -79,64 +80,88 @@ export function setupCalendar({ getState, save, money }) {
     }
     container.replaceChildren(list);
   }
-  function renderMonth(today) {
-    const start = saturdayOf(month);
-    const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
+  function renderDays(id, days, items, today) {
+    const weekly = id === 'upcoming-days';
     const byDate = new Map();
-    for (const item of occurrences(payments(), days[0], days.at(-1))) {
+    for (const item of items) {
       if (!byDate.has(item.date)) byDate.set(item.date, []);
       byDate.get(item.date).push(item);
     }
-    $('month-title').textContent = monthName(month);
-    $('month-days').replaceChildren(...days.map(date => {
+    $(id).replaceChildren(...days.map(date => {
       const bills = byDate.get(date) ?? [];
       const day = button(String(Number(date.slice(8))), 'month-day', () => {
-        selectedDate = date;
-        month = monthOf(date);
-        listMode = 'day';
+        if (weekly) upcomingDate = upcomingDate === date ? undefined : date;
+        else selectedDate = date;
         render();
-        $('month-days').querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+        [...$(id).querySelectorAll('button')].find(control => control.dataset.date === date)
+          ?.focus({ preventScroll: true });
       });
+      day.dataset.date = date;
       day.setAttribute('aria-label', `${fullDate(date)}, ${bills.length} ${bills.length === 1 ? 'bill' : 'bills'}`);
-      day.setAttribute('aria-pressed', String(listMode !== 'upcoming' && date === selectedDate));
+      day.setAttribute('aria-pressed', String(date === (weekly ? upcomingDate : selectedDate)));
       if (date === today) day.setAttribute('aria-current', 'date');
-      day.classList.toggle('outside-month', monthOf(date) !== month);
+      day.classList.toggle('outside-month', !weekly && monthOf(date) !== month);
       const marker = document.createElement('span');
       marker.className = 'day-marker';
+      marker.classList.toggle('day-marker-empty', !bills.length);
       marker.setAttribute('aria-hidden', 'true');
       marker.textContent = bills.length ? billIcon(bills[0].payment) : '';
       if (bills.length > 1) marker.textContent += ` +${bills.length - 1}`;
       day.append(marker);
-      return day;
+      if (!weekly) return day;
+
+      const column = document.createElement('div');
+      const weekday = document.createElement('span');
+      weekday.className = 'upcoming-weekday';
+      weekday.setAttribute('aria-hidden', 'true');
+      weekday.textContent = formatDate(date, { weekday: 'narrow' });
+      column.append(weekday, day);
+      return column;
     }));
   }
   function render() {
     if (!viewed()) return;
     const today = localDate();
-    const upcoming = occurrences(payments(), today, addDays(today, 6), true);
-    $('upcoming-count').textContent = `${upcoming.length} ${upcoming.length === 1 ? 'bill' : 'bills'}`;
-    renderMonth(today);
-    $('show-upcoming').setAttribute('aria-pressed', String(listMode === 'upcoming'));
-    $('show-week').setAttribute('aria-pressed', String(listMode === 'week'));
-    $('bill-week-summary').hidden = listMode !== 'week';
-    if (listMode === 'week') {
-      const week = saturdayOf(selectedDate);
+    $('show-upcoming').setAttribute('aria-pressed', String(!allBills));
+    $('show-all').setAttribute('aria-pressed', String(allBills));
+    $('upcoming-calendar').hidden = allBills;
+    $('all-bills-calendar').hidden = !allBills;
+    $('bill-history').hidden = !allBills;
+
+    let items, emptyText, date;
+    if (allBills) {
+      const start = saturdayOf(month);
+      const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
+      const monthItems = occurrences(payments(), start, days.at(-1));
+      $('month-title').textContent = monthName(month);
+      renderDays('month-days', days, monthItems, today);
+      date = selectedDate;
+      items = monthItems.filter(item => item.date === date);
+      emptyText = 'No bills on this date.';
+
+      const week = saturdayOf(date);
       const end = addDays(week, 6);
-      const items = occurrences(payments(), week, end);
-      const { total, outstanding } = paymentTotals(items);
-      $('bills-list-title').textContent = `${shortDate(week)} – ${shortDate(end)}`;
+      const { total, outstanding } = paymentTotals(occurrences(payments(), week, end));
+      $('bill-week-range').textContent = `${shortDate(week)} – ${shortDate(end)}`;
       $('week-payday').textContent = `Funded by payday on ${fullDate(addDays(week, -1))}`;
       $('week-total').textContent = money(total);
       $('week-outstanding').textContent = money(outstanding);
-      renderList('bill-list', items, 'No bills this week.');
-    } else if (listMode === 'day') {
-      $('bills-list-title').textContent = fullDate(selectedDate);
-      renderList('bill-list', occurrences(payments(), selectedDate, selectedDate), 'No bills on this date.');
+      renderList('overdue-payments', occurrences(payments(), null, addDays(today, -1), true), 'No overdue bills.');
     } else {
-      $('bills-list-title').textContent = 'Upcoming bills';
-      renderList('bill-list', upcoming, 'No unpaid bills due within the next 7 days.');
+      const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
+      const upcoming = occurrences(payments(), today, days.at(-1), true);
+      if (!days.includes(upcomingDate)) upcomingDate = undefined;
+      $('upcoming-count').textContent = `${upcoming.length} ${upcoming.length === 1 ? 'bill' : 'bills'}`;
+      renderDays('upcoming-days', days, upcoming, today);
+      date = upcomingDate;
+      items = date ? upcoming.filter(item => item.date === date) : upcoming;
+      emptyText = date ? 'No upcoming bills on this date.' : 'No unpaid bills due within the next 7 days.';
     }
-    renderList('overdue-payments', occurrences(payments(), null, addDays(today, -1), true), 'No overdue bills.');
+    $('bills-list-title').textContent = allBills ? 'Bills on this date' : 'Upcoming Bills';
+    $('bills-list-date').textContent = date ? fullDate(date) : '';
+    renderList('bill-list', items, emptyText);
+    $('bill-total-label').textContent = date ? 'Total for this date' : 'Total upcoming';
+    $('bill-total-amount').textContent = money(paymentTotals(items).total);
   }
   function showView(focus) {
     const active = viewed();
@@ -146,7 +171,8 @@ export function setupCalendar({ getState, save, money }) {
     if (active) {
       selectedDate = localDate();
       month = monthOf(selectedDate);
-      listMode = 'upcoming';
+      allBills = false;
+      upcomingDate = undefined;
       render();
     }
     if (focus) $(active ? 'calendar-title' : 'open-calendar').focus({ preventScroll: true });
@@ -156,18 +182,16 @@ export function setupCalendar({ getState, save, money }) {
     date.setUTCMonth(date.getUTCMonth() + offset);
     month = date.toISOString().slice(0, 10);
     selectedDate = month === monthOf(localDate()) ? localDate() : month;
-    listMode = 'day';
     render();
   }
   $('previous-month').onclick = () => browse(-1);
   $('next-month').onclick = () => browse(1);
   $('show-upcoming').onclick = () => {
-    selectedDate = localDate();
-    month = monthOf(selectedDate);
-    listMode = 'upcoming';
+    allBills = false;
+    upcomingDate = undefined;
     render();
   };
-  $('show-week').onclick = () => { listMode = 'week'; render(); };
+  $('show-all').onclick = () => { allBills = true; render(); };
   window.addEventListener('hashchange', () => showView(true));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
   window.addEventListener('pageshow', render);
@@ -201,7 +225,7 @@ export function setupCalendar({ getState, save, money }) {
     $('delete-payment').hidden = !payment;
     $('payment-name').value = payment?.name ?? '';
     $('payment-amount').value = payment ? (payment.amount / 100).toFixed(2) : '';
-    $('payment-start').value = payment?.start ?? selectedDate;
+    $('payment-start').value = payment?.start ?? (allBills ? selectedDate : upcomingDate ?? localDate());
     $('payment-repeat').value = payment?.repeat ?? 'once';
     $('payment-end').value = payment?.end ?? '';
     $('payment-estimate').checked = payment?.estimate ?? false;
@@ -236,9 +260,14 @@ export function setupCalendar({ getState, save, money }) {
       };
       commit(saveSchedule(getState(), schedule), 'Payment schedule saved.');
       if (!editingId) {
-        selectedDate = schedule.start;
-        month = monthOf(selectedDate);
-        listMode = 'day';
+        const today = localDate();
+        if (allBills || schedule.start < today || schedule.start > addDays(today, 6)) {
+          selectedDate = schedule.start;
+          month = monthOf(selectedDate);
+          allBills = true;
+        } else if (upcomingDate) {
+          upcomingDate = schedule.start;
+        }
         render();
       }
       closeBillDialog('payment-dialog');

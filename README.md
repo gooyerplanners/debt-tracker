@@ -35,6 +35,6 @@ The spending section starts empty, ready for your own allocations. Tap an alloca
 
 ## Payment calendar
 
-Open **Bills** from the homepage. The month grid marks due dates with bill emojis. Tap a date to see its bills, or choose **Payday week** for Saturday–Friday totals and the Friday payday that funds that week. Tap a bill name to change its schedule or emoji and mark that date paid or unpaid. Tap its amount to change it for just that date. Monthly schedules use the last day of shorter months and return to the original day in longer months.
+Open **Bills** from the homepage. **Upcoming Bills** shows the next seven days and totals the bills listed below. Tap a date to filter the list, and tap it again to see the full list. **All Bills** has the month calendar, overdue bills, and Saturday–Friday payday totals for the selected date’s week. Both calendars mark bill dates with emojis. Tap a bill name to change its schedule or emoji and mark that date paid or unpaid. Tap its amount to change it for just that date. Monthly schedules use the last day of shorter months and return to the original day in longer months.
 
 To load a private Balance payment schedule JSON, open **Bills → Import payment schedule** and choose a JSON file on your device or paste the schedule JSON into the form. The import adds new schedules alongside your existing data. Importing the same file again skips schedules already present. Payment schedules, statuses, and amount overrides are included in **Download backup**. Restoring a backup replaces the saved data on this device.

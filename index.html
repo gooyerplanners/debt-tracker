@@ -12,39 +12,51 @@
 </div>
 <section id="calendar-view" aria-labelledby="calendar-title" hidden>
   <a class="outline calendar-back" href="#">‹ Back to Balance</a>
-  <div class="section-heading calendar-heading">
+  <section class="panel bill-calendar" aria-labelledby="calendar-title">
     <h1 id="calendar-title" tabindex="-1">Bills</h1>
-    <button type="button" class="primary" id="add-payment">＋ Add bill</button>
-  </div>
-  <section class="panel bill-calendar" aria-labelledby="month-title">
-    <p id="upcoming-summary" class="muted">You have <strong id="upcoming-count"></strong> due within the next 7 days</p>
-    <div class="month-nav">
-      <button type="button" id="previous-month" aria-label="Previous month">‹</button>
-      <h2 id="month-title" aria-live="polite"></h2>
-      <button type="button" id="next-month" aria-label="Next month">›</button>
+    <div class="bill-tabs" role="group" aria-label="Bill views">
+      <button type="button" id="show-upcoming" aria-pressed="true">Upcoming Bills</button>
+      <button type="button" id="show-all" aria-pressed="false">All Bills</button>
     </div>
-    <div class="month-weekdays" aria-hidden="true"><span>Sat</span><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span></div>
-    <div id="month-days" class="month-days" role="group" aria-label="Calendar dates"></div>
-    <div class="bill-calendar-actions">
-      <button type="button" id="show-upcoming">Upcoming bills</button>
-      <button type="button" id="show-week">Payday week</button>
+    <div id="upcoming-calendar">
+      <p id="upcoming-summary" class="muted">You have <strong id="upcoming-count"></strong> due within the next 7 days</p>
+      <div id="upcoming-days" class="month-days" role="group" aria-label="Next seven days"></div>
+    </div>
+    <div id="all-bills-calendar" hidden>
+      <div class="month-nav">
+        <button type="button" id="previous-month" aria-label="Previous month">‹</button>
+        <h2 id="month-title" aria-live="polite"></h2>
+        <button type="button" id="next-month" aria-label="Next month">›</button>
+      </div>
+      <div class="month-weekdays" aria-hidden="true"><span>Sat</span><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span></div>
+      <div id="month-days" class="month-days" role="group" aria-label="Calendar dates"></div>
     </div>
   </section>
+  <div class="bill-toolbar"><button type="button" class="primary" id="add-payment">＋ Add bill</button></div>
   <section class="panel bill-list-panel" aria-labelledby="bills-list-title">
-    <h2 id="bills-list-title" tabindex="-1" aria-live="polite"></h2>
-    <div id="bill-week-summary" hidden>
+    <div class="bill-list-heading">
+      <h2 id="bills-list-title" tabindex="-1" aria-live="polite"></h2>
+      <span id="bills-list-date" class="muted"></span>
+    </div>
+    <div id="bill-list"></div>
+    <div class="bill-total">
+      <span id="bill-total-label">Total upcoming</span><strong id="bill-total-amount" aria-live="polite"></strong>
+    </div>
+  </section>
+  <div id="bill-history" hidden>
+    <details class="panel bill-week-summary">
+      <summary>Payday week <span id="bill-week-range"></span></summary>
       <p id="week-payday" class="muted"></p>
       <dl class="week-totals">
         <div><dt>Total bills</dt><dd id="week-total"></dd></div>
         <div><dt>Outstanding</dt><dd id="week-outstanding"></dd></div>
       </dl>
-    </div>
-    <div id="bill-list"></div>
-  </section>
-  <section class="panel calendar-overdue" aria-labelledby="overdue-title">
-    <h2 id="overdue-title">Overdue bills</h2>
-    <div id="overdue-payments"></div>
-  </section>
+    </details>
+    <section class="panel calendar-overdue" aria-labelledby="overdue-title">
+      <h2 id="overdue-title">Overdue bills</h2>
+      <div id="overdue-payments"></div>
+    </section>
+  </div>
   <footer>
     <p id="calendar-message" role="status"></p>
     <p>Payments are saved on this device and included in Balance backups.</p>
