@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initialState, migrateState, validState } from './model.js';
-import { addDays, saturdayOf, importSchedule, occurrences, paymentTotals, saveSchedule, setOccurrence } from './payments.js';
+import { addDays, saturdayOf, importSchedule, occurrences, paymentCategoryTotals, paymentTotals, saveSchedule, setOccurrence } from './payments.js';
 
 const schedule = (fields = {}) => ({
   id: 'test-payment', name: 'Example payment', start: '2026-12-31', amount: 1234,
@@ -78,4 +78,17 @@ test('private import appends independent schedules and backups preserve all data
   assert.throws(() => saveSchedule(backup, schedule({ icon: '🧾✨' })));
   assert.deepEqual(importSchedule(backup, file), backup);
   assert.throws(() => importSchedule(backup, { ...file, payments: [schedule({ start: '2027-02-30' })] }));
+});
+
+test('category totals use occurrence amounts for the selected unpaid week', () => {
+  const payments = [
+    schedule({ id: 'first', category: 'Utilities', start: '2026-12-04', overrides: { '2026-12-04': { paid: false, amount: 4567 } } }),
+    schedule({ id: 'second', category: 'Utilities', start: '2026-12-03' }),
+    schedule({ id: 'paid', category: 'Utilities', start: '2026-12-04', overrides: { '2026-12-04': { paid: true } } }),
+    schedule({ id: 'uncategorised', start: '2026-11-30' }),
+    schedule({ id: 'next-week', category: 'Utilities', start: '2026-12-05' })
+  ];
+  const items = occurrences(payments, '2026-11-28', '2026-12-04', true);
+  assert.deepEqual(paymentCategoryTotals(items), [['Utilities', 5801], ['', 1234]]);
+  assert.equal(paymentTotals(items).total, 7035);
 });

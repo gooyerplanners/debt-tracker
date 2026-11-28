@@ -1,5 +1,5 @@
 import { amountInPence } from './model.js';
-import { addDays, saturdayOf, importSchedule, isSingleEmoji, localDate, occurrences, paymentTotals, saveSchedule, setOccurrence } from './payments.js';
+import { addDays, saturdayOf, importSchedule, isSingleEmoji, localDate, occurrences, paymentCategoryTotals, paymentTotals, saveSchedule, setOccurrence } from './payments.js';
 
 const $ = id => document.getElementById(id);
 const formatDate = (date, options) => new Date(date + 'T00:00:00Z')
@@ -156,6 +156,22 @@ export function setupCalendar({ getState, save, money }) {
     $('bill-total-label').textContent = date ? 'Total for this date' : 'Total upcoming';
     $('bill-total-amount').textContent = money(paymentTotals(items).total);
   }
+  function renderCategoryTotals(items, showWeekTotal) {
+    $('bill-category-summary').hidden = items.length === 0;
+    const rows = paymentCategoryTotals(items);
+    if (showWeekTotal && items.length) {
+      rows.unshift(['Total upcoming this week', paymentTotals(items).total]);
+    }
+    $('bill-category-totals').replaceChildren(...rows.map(([category, total]) => {
+      const row = document.createElement('div');
+      const label = document.createElement('dt');
+      label.textContent = category || 'Uncategorised';
+      const value = document.createElement('dd');
+      value.textContent = money(total);
+      row.append(label, value);
+      return row;
+    }));
+  }
   function renderUpcomingList(today) {
     const start = weekStart(today);
     const end = addDays(start, 6);
@@ -168,6 +184,7 @@ export function setupCalendar({ getState, save, money }) {
     renderBillResults('Upcoming Bills', upcomingDate,
       upcomingDate ? items.filter(item => item.date === upcomingDate) : items,
       upcomingDate ? 'No upcoming bills on this date.' : 'No unpaid bills this week.');
+    renderCategoryTotals(items, Boolean(upcomingDate));
   }
   function showUpcomingWeek(index, moveStrip = false) {
     if (index < 0 || index === upcomingWeek) return;
@@ -203,6 +220,7 @@ export function setupCalendar({ getState, save, money }) {
     $('bill-history').hidden = !allBills;
 
     if (allBills) {
+      $('bill-category-summary').hidden = true;
       const start = saturdayOf(month);
       const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
       const monthItems = occurrences(payments(), start, days.at(-1));

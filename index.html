@@ -47,16 +47,20 @@
     <div class="bill-total">
       <span id="bill-total-label">Total upcoming</span><strong id="bill-total-amount" aria-live="polite"></strong>
     </div>
+    <section id="bill-category-summary" aria-labelledby="bill-category-title" hidden>
+      <h3 id="bill-category-title">Weekly totals by category</h3>
+      <dl id="bill-category-totals"></dl>
+    </section>
   </section>
   <div id="bill-history" hidden>
-    <details class="panel bill-week-summary">
-      <summary>Payday week <span id="bill-week-range"></span></summary>
+    <section class="panel bill-week-summary" aria-labelledby="bill-week-title">
+      <h2 id="bill-week-title">Payday week <span id="bill-week-range"></span></h2>
       <p id="week-payday" class="muted"></p>
       <dl class="week-totals">
-        <div><dt>Total bills</dt><dd id="week-total"></dd></div>
+        <div><dt>Total for this week</dt><dd id="week-total"></dd></div>
         <div><dt>Outstanding</dt><dd id="week-outstanding"></dd></div>
       </dl>
-    </details>
+    </section>
     <section class="panel calendar-overdue" aria-labelledby="overdue-title">
       <h2 id="overdue-title">Overdue bills</h2>
       <div id="overdue-payments"></div>

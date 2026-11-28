@@ -115,3 +115,12 @@ export const paymentTotals = items => ({
   total: items.reduce((sum, item) => sum + item.amount, 0),
   outstanding: items.reduce((sum, item) => sum + (item.paid ? 0 : item.amount), 0)
 });
+
+export function paymentCategoryTotals(items) {
+  const totals = new Map();
+  for (const { payment, amount } of items) {
+    const category = payment.category?.trim() ?? '';
+    totals.set(category, (totals.get(category) ?? 0) + amount);
+  }
+  return [...totals].sort(([a], [b]) => (a && b ? a.localeCompare(b, 'en-GB') : Number(!a) - Number(!b)));
+}

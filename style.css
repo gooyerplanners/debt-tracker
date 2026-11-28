@@ -75,8 +75,13 @@ select[data-account]{background:var(--account-bg);border-color:var(--account-bor
 .bill-list-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .35rem 1rem; }
 .bill-list-heading > span:empty { display: none; }
 .bill-total { display: flex; justify-content: space-between; gap: .75rem; padding-top: .95rem; margin-top: .8rem; border-top: 1px solid #dce9df; color: #173e35; }
-.bill-week-summary summary { cursor: pointer; font-weight: 700; }
-.bill-week-summary summary span { margin-left: .4rem; font-weight: 400; }
+#bill-category-summary { margin-top: 1.2rem; }
+#bill-category-title { margin: 0 0 .55rem; font-size: 1rem; }
+#bill-category-totals { margin: 0; }
+#bill-category-totals > div { display: flex; justify-content: space-between; gap: .75rem; padding: .5rem 0; }
+#bill-category-totals dt { overflow-wrap: anywhere; }
+#bill-category-totals dd { margin: 0; font-weight: 700; white-space: nowrap; }
+.bill-week-summary h2 span { margin-left: .4rem; font-weight: 400; }
 .week-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin: 0; }
 .week-totals > div { background: #edf5ee; border-radius: .8rem; padding: .65rem; }
 .week-totals dd { margin: .2rem 0 0; font-weight: 700; overflow-wrap: anywhere; }
