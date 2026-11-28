@@ -1,5 +1,5 @@
 import { amountInPence } from './model.js';
-import { addDays, fridayOf, importSchedule, localDate, occurrences, paymentTotals, saveSchedule, setOccurrence } from './payments.js';
+import { addDays, saturdayOf, importSchedule, localDate, occurrences, paymentTotals, saveSchedule, setOccurrence } from './payments.js';
 
 const $ = id => document.getElementById(id);
 const formatDate = (date, options) => new Date(date + 'T00:00:00Z')
@@ -8,7 +8,7 @@ const shortDate = date => formatDate(date, { day: 'numeric', month: 'short' });
 const fullDate = date => formatDate(date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 export function setupCalendar({ getState, save, money }) {
-  let current = fridayOf(localDate());
+  let current = saturdayOf(localDate());
   let week = current;
   let editingId, selectedOccurrence;
   const payments = () => getState().payments ?? [];
@@ -78,7 +78,7 @@ export function setupCalendar({ getState, save, money }) {
   function render() {
     if (!viewed()) return;
     const today = localDate();
-    const newCurrent = fridayOf(today);
+    const newCurrent = saturdayOf(today);
     if (week === current) week = newCurrent;
     current = newCurrent;
     const end = addDays(week, 6);
@@ -87,6 +87,7 @@ export function setupCalendar({ getState, save, money }) {
     const startLabel = week.slice(0, 4) === end.slice(0, 4) ? shortDate(week) :
       formatDate(week, { day: 'numeric', month: 'short', year: 'numeric' });
     $('week-title').textContent = `${startLabel} – ${formatDate(end, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    $('week-payday').textContent = `Funded by payday on ${fullDate(addDays(week, -1))}`;
     $('week-total').textContent = money(total);
     $('week-outstanding').textContent = money(outstanding);
     $('week-count').textContent = `(${items.length})`;
@@ -100,7 +101,7 @@ export function setupCalendar({ getState, save, money }) {
     $('calendar-view').hidden = !active;
     document.title = active ? 'Payment calendar — Balance' : 'Balance — your debt tracker';
     if (active) {
-      week = current = fridayOf(localDate());
+      week = current = saturdayOf(localDate());
       $('week-details').open = false;
       render();
     }
@@ -113,7 +114,7 @@ export function setupCalendar({ getState, save, money }) {
   }
   $('previous-week').onclick = () => browse(addDays(week, -7));
   $('next-week').onclick = () => browse(addDays(week, 7));
-  $('current-week').onclick = () => { browse(fridayOf(localDate())); $('previous-week').focus(); };
+  $('current-week').onclick = () => { browse(saturdayOf(localDate())); $('previous-week').focus(); };
   window.addEventListener('hashchange', () => showView(true));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
   window.addEventListener('pageshow', render);
@@ -159,7 +160,7 @@ export function setupCalendar({ getState, save, money }) {
       };
       commit(saveSchedule(getState(), schedule), 'Payment schedule saved.');
       $('payment-dialog').close();
-      if (!editingId) week = fridayOf(schedule.start);
+      if (!editingId) week = saturdayOf(schedule.start);
       $('week-details').open = true;
       render();
       $('week-details').querySelector('summary').focus();

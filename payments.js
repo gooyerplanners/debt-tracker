@@ -10,7 +10,7 @@ export function localDate(now = new Date()) {
   return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
 }
 export const addDays = (date, days) => iso(new Date(+at(date) + days * dayMs));
-export const fridayOf = date => addDays(date, -((at(date).getUTCDay() + 2) % 7));
+export const saturdayOf = date => addDays(date, -((at(date).getUTCDay() + 1) % 7));
 
 function monthlyDate(start, offset) {
   const original = at(start);

@@ -65,3 +65,5 @@ select[data-account]{background:var(--account-bg);border-color:var(--account-bor
 
 #payment-import-text { box-sizing: border-box; width: 100%; padding: .65rem; border: 1px solid #cbdbcf; border-radius: .6rem; font: inherit; resize: vertical; }
 #payment-import-error { color: #a22030; }
+
+#week-payday { text-align: center; margin: .6rem 0 0; }

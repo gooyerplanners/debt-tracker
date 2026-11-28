@@ -1,18 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initialState, migrateState, validState } from './model.js';
-import { addDays, fridayOf, importSchedule, occurrences, paymentTotals, saveSchedule, setOccurrence } from './payments.js';
+import { addDays, saturdayOf, importSchedule, occurrences, paymentTotals, saveSchedule, setOccurrence } from './payments.js';
 
 const schedule = (fields = {}) => ({
   id: 'test-payment', name: 'Example payment', start: '2026-12-31', amount: 1234,
   estimate: true, repeat: 'monthly', end: '', overrides: {}, ...fields
 });
 
-test('weeks start on Friday and include the next Thursday across years', () => {
-  assert.equal(fridayOf('2027-01-01'), '2027-01-01');
-  assert.equal(fridayOf('2026-12-31'), '2026-12-25');
-  assert.equal(fridayOf('2027-01-07'), '2027-01-01');
-  assert.equal(addDays('2026-12-25', 6), '2026-12-31');
+test('payday funds the following Saturday to Friday, including across years', () => {
+  const periods = [
+    ['2026-11-27', '2026-11-28', '2026-12-04'],
+    ['2026-12-04', '2026-12-05', '2026-12-11'],
+    ['2026-12-11', '2026-12-12', '2026-12-18'],
+    ['2026-12-18', '2026-12-19', '2026-12-25'],
+    ['2026-12-25', '2026-12-26', '2027-01-01']
+  ];
+  for (const [payday, start, end] of periods) {
+    assert.equal(addDays(start, -1), payday);
+    assert.equal(saturdayOf(start), start);
+    assert.equal(saturdayOf(end), start);
+    assert.equal(addDays(start, 6), end);
+    assert.equal(saturdayOf(addDays(end, 1)), addDays(start, 7));
+  }
+  const fridayPayment = schedule({ start: '2026-12-04', repeat: 'once' });
+  assert.equal(occurrences([fridayPayment], '2026-11-28', '2026-12-04').length, 1);
+  assert.equal(occurrences([fridayPayment], '2026-12-05', '2026-12-11').length, 0);
 });
 
 test('recurrence starts on the first due date and end dates are inclusive', () => {

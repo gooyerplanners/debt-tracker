@@ -35,6 +35,6 @@ The spending section starts empty, ready for your own allocations. Tap an alloca
 
 ## Payment calendar
 
-Open **Payment calendar** from the homepage. Each week runs Friday to Thursday. Open **View payments** for the dated entries, or use **Overdue unpaid payments** to find earlier payments. Marking a payment paid changes that date’s status in the calendar. **Edit this amount** applies to a single date. Monthly schedules use the last day of shorter months and return to the original day in longer months.
+Open **Payment calendar** from the homepage. Each week runs Saturday through Friday and shows the preceding Friday payday that funds it. Payments appear in the week containing their due date. Open **View payments** for the dated entries, or use **Overdue unpaid payments** to find earlier payments. Marking a payment paid changes that date’s status in the calendar. **Edit this amount** applies to a single date. Monthly schedules use the last day of shorter months and return to the original day in longer months.
 
 To load a private Balance payment schedule JSON, open **Payment calendar → Import payment schedule** and choose a JSON file on your device or paste the schedule JSON into the form. The import adds new schedules alongside your existing data. Importing the same file again skips schedules already present. Payment schedules, statuses, and amount overrides are included in **Download backup**. Restoring a backup replaces the saved data on this device.
