@@ -1,4 +1,4 @@
-import { validPayments } from './payments.js';
+import { isSingleEmoji, validPayments } from './payments.js';
 
 export const categories = ['Flex', 'Lloyd’s', 'Klarna'];
 export const initialState = () => ({ balances: Object.fromEntries(categories.map(c => [c, 0])), history: [] });
@@ -74,7 +74,7 @@ export function adjustBudget(state, id, amount, action) {
 
 function validateBudgetIcon(icon) {
   icon = String(icon).trim();
-  if (!icon || icon.length > 12 || [...new Intl.Segmenter('en', {granularity: 'grapheme'}).segment(icon)].length !== 1 || !/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(icon)) throw new Error('Choose one emoji using your keyboard.');
+  if (icon.length > 12 || !isSingleEmoji(icon)) throw new Error('Choose one emoji using your keyboard.');
   return icon;
 }
 export function editBudget(state, id, name, icon) {

@@ -63,7 +63,7 @@ test('private import appends independent schedules and backups preserve all data
   legacy.balances.Flex = 5000;
   assert.ok(validState(migrateState(legacy)));
   const existing = saveSchedule(legacy, schedule({ id: 'existing' }));
-  const file = { format: 'balance-payment-schedule-v1', payments: [schedule(), schedule({ id: 'separate' })] };
+  const file = { format: 'balance-payment-schedule-v1', payments: [schedule(), schedule({ id: 'separate', icon: '👩‍💻' })] };
   const merged = importSchedule(existing, file);
   assert.deepEqual(merged.payments.map(payment => payment.id), ['existing', 'test-payment', 'separate']);
   assert.equal(merged.balances, legacy.balances);
@@ -72,6 +72,8 @@ test('private import appends independent schedules and backups preserve all data
   const backup = migrateState(JSON.parse(JSON.stringify(marked)));
   assert.ok(validState(backup));
   assert.deepEqual(backup, marked);
+  assert.equal(backup.payments[2].icon, '👩‍💻');
+  assert.throws(() => saveSchedule(backup, schedule({ icon: '🧾✨' })));
   assert.deepEqual(importSchedule(backup, file), backup);
   assert.throws(() => importSchedule(backup, { ...file, payments: [schedule({ start: '2027-02-30' })] }));
 });

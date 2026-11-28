@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173e35"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="stylesheet" href="style.css"><title>Balance — your debt tracker</title></head>
 <body><div class="shell"><header><a class="brand" href="./"><span class="logo">b.</span>balance</a><span class="private">● Just for you</span></header>
 <main><aside id="update-banner" class="update-banner" role="status" hidden><div><strong>Update available</strong><p>Your saved data will stay on this device. Finish any entry before updating.</p></div><button type="button" class="primary" id="apply-update">Update now</button></aside><div id="home-view"><div class="intro"><div><p class="eyebrow">A LITTLE CLARITY, EVERY DAY</p><h1>Your money.<br>Your way forward.</h1><p class="muted">A simple place to keep track of what you owe.</p></div><button class="outline" id="install"><svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg> Add to your phone</button></div>
-<nav class="home-nav" aria-label="Balance views"><a class="outline" href="#calendar" id="open-calendar">Payment calendar <span aria-hidden="true">›</span></a></nav>
+<nav class="home-nav" aria-label="Balance views"><a class="outline" href="#calendar" id="open-calendar">Bills <span aria-hidden="true">›</span></a></nav>
 <section class="total"><div><p>TOTAL LEFT TO PAY</p><h2 id="total">£0.00</h2><span id="account-summary">Across your accounts</span></div><div class="total-art" aria-hidden="true"><svg class="arrow-icon down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></div></section>
 <div class="section-heading"><h2>Your accounts</h2><button type="button" class="outline add-account" id="add-account" aria-label="Add a debt or bill"><span aria-hidden="true">＋</span> Add debt or bill</button></div><section class="accounts" id="accounts" aria-label="Account balances, swipe to see more" tabindex="0"></section>
 <div class="lower"><section class="panel"><p class="eyebrow">KEEP THINGS UP TO DATE</p><h2>Make an update</h2><p class="muted">Paid something off or borrowed a little more?</p><form id="update-form"><div class="tabs"><button type="button" data-action="pay" class="active" aria-pressed="true"><svg class="arrow-icon down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg> Repayment</button><button type="button" data-action="add" aria-pressed="false">＋ Add borrowing</button></div><label for="category">Account</label><select id="category"><option>Flex</option><option>Lloyd’s</option><option>Klarna</option></select><label for="amount">Amount</label><div class="amount-field"><span>£</span><input id="amount" inputmode="decimal" placeholder="0.00" required autocomplete="off" aria-label="Amount in pounds"></div><button class="primary" id="submit">Record repayment <span><svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></span></button><p id="message" role="status"></p></form></section>
@@ -13,32 +13,40 @@
 <section id="calendar-view" aria-labelledby="calendar-title" hidden>
   <a class="outline calendar-back" href="#">‹ Back to Balance</a>
   <div class="section-heading calendar-heading">
-    <h1 id="calendar-title" tabindex="-1">Payment calendar</h1>
-    <button type="button" class="primary" id="add-payment">＋ Add payment</button>
+    <h1 id="calendar-title" tabindex="-1">Bills</h1>
+    <button type="button" class="primary" id="add-payment">＋ Add bill</button>
   </div>
-  <p id="calendar-message" role="status"></p>
-  <section class="panel calendar-week" aria-labelledby="week-title">
-    <div class="week-nav">
-      <button type="button" class="outline" id="previous-week" aria-label="Previous week">‹</button>
-      <h2 id="week-title" aria-live="polite"></h2>
-      <button type="button" class="outline" id="next-week" aria-label="Next week">›</button>
+  <section class="panel bill-calendar" aria-labelledby="month-title">
+    <p id="upcoming-summary" class="muted">You have <strong id="upcoming-count"></strong> due within the next 7 days</p>
+    <div class="month-nav">
+      <button type="button" id="previous-month" aria-label="Previous month">‹</button>
+      <h2 id="month-title" aria-live="polite"></h2>
+      <button type="button" id="next-month" aria-label="Next month">›</button>
     </div>
-    <button type="button" class="outline" id="current-week">This week</button>
-    <p id="week-payday" class="muted"></p>
-    <dl class="week-totals">
-      <div><dt>Total payments</dt><dd id="week-total"></dd></div>
-      <div><dt>Outstanding</dt><dd id="week-outstanding"></dd></div>
-    </dl>
-    <details id="week-details">
-      <summary>View payments <span id="week-count"></span></summary>
-      <div id="week-payments"></div>
-    </details>
+    <div class="month-weekdays" aria-hidden="true"><span>Sat</span><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span></div>
+    <div id="month-days" class="month-days" role="group" aria-label="Calendar dates"></div>
+    <div class="bill-calendar-actions">
+      <button type="button" id="show-upcoming">Upcoming bills</button>
+      <button type="button" id="show-week">Payday week</button>
+    </div>
+  </section>
+  <section class="panel bill-list-panel" aria-labelledby="bills-list-title">
+    <h2 id="bills-list-title" tabindex="-1" aria-live="polite"></h2>
+    <div id="bill-week-summary" hidden>
+      <p id="week-payday" class="muted"></p>
+      <dl class="week-totals">
+        <div><dt>Total bills</dt><dd id="week-total"></dd></div>
+        <div><dt>Outstanding</dt><dd id="week-outstanding"></dd></div>
+      </dl>
+    </div>
+    <div id="bill-list"></div>
   </section>
   <section class="panel calendar-overdue" aria-labelledby="overdue-title">
-    <h2 id="overdue-title">Overdue unpaid payments</h2>
+    <h2 id="overdue-title">Overdue bills</h2>
     <div id="overdue-payments"></div>
   </section>
   <footer>
+    <p id="calendar-message" role="status"></p>
     <p>Payments are saved on this device and included in Balance backups.</p>
     <button type="button" id="import-payments">Import payment schedule</button>
     <input type="file" id="payment-file" accept=".json,application/json" hidden>
@@ -60,6 +68,7 @@
   <form id="payment-form">
     <h2 id="payment-title"></h2>
     <label for="payment-name">Name</label><input id="payment-name" maxlength="60" required>
+    <label for="payment-icon">Emoji (optional)</label><input id="payment-icon" maxlength="32" autocomplete="off" placeholder="Choose one with your emoji keyboard">
     <label for="payment-amount">Amount (£)</label><input id="payment-amount" inputmode="decimal" required>
     <label class="estimate-label"><input type="checkbox" id="payment-estimate"> Estimated amount</label>
     <label for="payment-start">First due date</label><input type="date" id="payment-start" min="1000-01-01" max="9999-12-31" required>
@@ -67,6 +76,7 @@
     <select id="payment-repeat"><option value="once">One-off</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select>
     <div id="payment-end-field" hidden><label for="payment-end">End date (optional, inclusive)</label><input type="date" id="payment-end" min="1000-01-01" max="9999-12-31"></div>
     <p id="payment-error" role="alert"></p>
+    <button type="button" class="outline" id="toggle-payment-status" hidden></button>
     <button type="button" class="outline danger" id="delete-payment" hidden>Delete payment schedule</button>
     <div class="dialog-actions"><button type="button" class="outline" id="cancel-payment">Cancel</button><button class="primary">Save payment</button></div>
   </form>

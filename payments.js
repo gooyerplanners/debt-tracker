@@ -6,6 +6,12 @@ const dateValid = value => typeof value === 'string' && /^[1-9]\d{3}-\d{2}-\d{2}
 const amountValid = value => Number.isSafeInteger(value) && value > 0;
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 
+export function isSingleEmoji(value) {
+  return typeof value === 'string' && value.length > 0 && value.length <= 32 &&
+    [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(value)].length === 1 &&
+    /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(value);
+}
+
 export function localDate(now = new Date()) {
   return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
 }
@@ -32,7 +38,7 @@ function occursOn(payment, date) {
 function validSchedule(p) {
   return object(p) && typeof p.id === 'string' && p.id.length > 0 && p.id.length <= 100 &&
     typeof p.name === 'string' && p.name.trim().length > 0 && p.name.length <= 60 &&
-    amountValid(p.amount) && typeof p.estimate === 'boolean' && dateValid(p.start) &&
+    (p.icon === undefined || p.icon === '' || isSingleEmoji(p.icon)) && amountValid(p.amount) && typeof p.estimate === 'boolean' && dateValid(p.start) &&
     ['once', 'weekly', 'monthly'].includes(p.repeat) &&
     (p.end === '' || (p.repeat !== 'once' && dateValid(p.end) && p.end >= p.start));
 }
