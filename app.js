@@ -1,3 +1,4 @@
+import { setupCalendar } from './calendar.js';
 import { editBudget, deleteBudget, initialBudgets, createBudget, adjustBudget, accountNames, createAccount, initialState, amountInPence, updateBalance, validState, migrateState } from './model.js';
 const $ = id => document.getElementById(id);
 const arrow = '<svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg>';
@@ -11,6 +12,7 @@ catch { $('message').textContent = 'Saved data could not be loaded. Restore a ba
 function save(next) { try { localStorage.setItem(key, JSON.stringify(next)); state = next; render(); return true; } catch { notify('Could not save on this device. Free up browser storage and try again.', true); return false; } }
 function notify(message, error = false) { $('message').textContent = message; $('message').className = error ? 'error' : ''; }
 function render() {
+  renderCalendar();
   renderBudgets();
   const categories = accountNames(state);
   const selected = $('category').value;
@@ -51,12 +53,13 @@ $('balance-form').onsubmit=e=>{e.preventDefault();try {const value=$('balance-in
 $('cancel').onclick=()=>$('balance-dialog').close();
 $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`balance-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $('import').onclick=()=>$('file').click();
-$('file').onchange=async()=>{try {const file=$('file').files[0];if(!file)return;if(file.size>5_000_000)throw Error('Backup is too large.');const next=migrateState(JSON.parse(await file.text()));if(!validState(next))throw Error('This is not a valid Balance backup.');if(confirm('Replace the balances and activity on this device with this backup?')){if(save(next))notify('Backup restored.');}}catch(error){notify(error.message,true);}finally{$('file').value='';}};
+$('file').onchange=async()=>{try {const file=$('file').files[0];if(!file)return;if(file.size>5_000_000)throw Error('Backup is too large.');const next=migrateState(JSON.parse(await file.text()));if(!validState(next))throw Error('This is not a valid Balance backup.');if(confirm('Replace the balances, activity, allocations and payment calendar on this device with this backup?')){if(save(next))notify('Backup restored.');}}catch(error){notify(error.message,true);}finally{$('file').value='';}};
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
 $('install').onclick=async()=>{if(deferredInstall){await deferredInstall.prompt();deferredInstall=null;}else $('install-dialog').showModal();};
 $('close-install').onclick=()=>$('install-dialog').close();
 
-window.addEventListener('storage',e=>{if(e.key===key){try{const next=e.newValue?migrateState(JSON.parse(e.newValue)):initialState();if(validState(next)){state=next;render();notify('Balances updated from another tab.');}}catch{notify('Could not read the update from another tab.',true);}}});
+window.addEventListener('storage',e=>{if(e.key===key){try{const next=e.newValue?migrateState(JSON.parse(e.newValue)):initialState();if(validState(next)){state=next;render();notify('Saved data updated from another tab.');}}catch{notify('Could not read the update from another tab.',true);}}});
+const renderCalendar = setupCalendar({ getState: () => state, save, money });
 render();
 
 function styleAccount(el, name) {

@@ -1,3 +1,5 @@
+import { validPayments } from './payments.js';
+
 export const categories = ['Flex', 'Lloyd’s', 'Klarna'];
 export const initialState = () => ({ balances: Object.fromEntries(categories.map(c => [c, 0])), history: [] });
 export function amountInPence(value) {
@@ -26,6 +28,7 @@ export function createAccount(state, name, amount) {
 }
 export function validState(s) {
   if (!s || !s.balances || typeof s.balances !== 'object' || Array.isArray(s.balances)) return false;
+  if (s.payments !== undefined && !validPayments(s.payments)) return false;
   if (s.budgets !== undefined && !validBudgets(s.budgets)) return false;
   const names = accountNames(s);
   return categories.every(c => Object.hasOwn(s.balances, c)) && names.every(c => validName(c) && Number.isSafeInteger(s.balances[c]) && s.balances[c] >= 0) && new Set(names.map(c => c.toLocaleLowerCase('en-GB'))).size === names.length && Array.isArray(s.history) && s.history.every(h => h && names.includes(h.category) && ['set','pay','add'].includes(h.action) && Number.isSafeInteger(h.amount) && h.amount >= 0 && Number.isSafeInteger(h.before) && h.before >= 0 && Number.isSafeInteger(h.after) && h.after >= 0 && typeof h.id === 'string' && !isNaN(Date.parse(h.date)));

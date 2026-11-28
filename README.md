@@ -32,3 +32,9 @@ Balances and activity live in this browser’s local storage. They do not sync b
 ## Spending allocations
 
 The spending section starts empty, ready for your own allocations. Tap an allocation to add money or remove spending; add more named allocations with the Add button. The bar shows remaining money against the total allocated, without percentages. Top-ups increase both remaining and allocated amounts. Spending is separate from debt totals, and allocations are included in device storage and downloaded backups. Older debt-only backups still restore normally. Tap an allocation to edit its name and emoji or delete it with confirmation. Enter any single emoji using your phone’s emoji keyboard when creating or editing; there is no preset icon list. Recent activity shows four updates initially, with See more to show all updates and See less to collapse them.
+
+## Payment calendar
+
+Open **Payment calendar** from the homepage. Each week runs Friday to Thursday. Open **View payments** for the dated entries, or use **Overdue unpaid payments** to find earlier payments. Marking a payment paid changes that date’s status in the calendar. **Edit this amount** applies to a single date. Monthly schedules use the last day of shorter months and return to the original day in longer months.
+
+To load a private Balance payment schedule JSON, open **Payment calendar → Import payment schedule** and choose the file on your device. The import adds new schedules alongside your existing data. Importing the same file again skips schedules already present. Payment schedules, statuses, and amount overrides are included in **Download backup**. Restoring a backup replaces the saved data on this device.
