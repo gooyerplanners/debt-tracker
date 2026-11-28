@@ -44,6 +44,17 @@
   </footer>
 </section>
 </main></div>
+<dialog id="payment-import-dialog" aria-labelledby="payment-import-title">
+  <form id="payment-import-form">
+    <h2 id="payment-import-title">Import payment schedule</h2>
+    <p class="muted">Choose a JSON file or paste the schedule below. New schedules are added to your calendar.</p>
+    <button type="button" class="outline" id="choose-payment-file">Choose JSON file</button>
+    <label for="payment-import-text">Schedule JSON</label>
+    <textarea id="payment-import-text" rows="6" spellcheck="false" autocapitalize="off" required></textarea>
+    <p id="payment-import-error" role="alert"></p>
+    <div class="dialog-actions"><button type="button" class="outline" id="cancel-payment-import">Cancel</button><button class="primary">Import pasted schedule</button></div>
+  </form>
+</dialog>
 <dialog id="payment-dialog" aria-labelledby="payment-title">
   <form id="payment-form">
     <h2 id="payment-title"></h2>

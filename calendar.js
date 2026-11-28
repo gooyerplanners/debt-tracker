@@ -198,20 +198,44 @@ export function setupCalendar({ getState, save, money }) {
     saveOccurrence(() => amountInPence($('occurrence-amount').value));
   };
 
-  $('import-payments').onclick = () => $('payment-file').click();
+  const importDialog = $('payment-import-dialog');
+  const importInput = $('payment-import-text');
+  const importError = $('payment-import-error');
+  const maxImportSize = 5_000_000;
+  function loadSchedule(text) {
+    if (text.length > maxImportSize) throw Error('Payment schedule is too large.');
+    let data;
+    try { data = JSON.parse(text); }
+    catch { throw Error('Enter valid Balance payment schedule JSON.'); }
+    const next = importSchedule(getState(), data);
+    const count = next.payments.length - payments().length;
+    if (count) commit(next, `${count} payment schedule${count === 1 ? '' : 's'} imported.`);
+    else message('These payment schedules are already on this device.');
+    importInput.value = '';
+    importDialog.close();
+    $('calendar-title').focus();
+  }
+  $('import-payments').onclick = () => {
+    importError.textContent = '';
+    importDialog.showModal();
+  };
+  $('cancel-payment-import').onclick = () => importDialog.close();
+  $('payment-import-form').onsubmit = event => {
+    event.preventDefault();
+    tryAction('payment-import-error', () => loadSchedule(importInput.value));
+  };
+  $('choose-payment-file').onclick = () => $('payment-file').click();
   $('payment-file').onchange = async () => {
     const input = $('payment-file');
     const file = input.files[0];
     if (!file) return;
+    importError.textContent = '';
     try {
-      if (file.size > 5_000_000) throw Error('Payment schedule file is too large.');
-      const data = JSON.parse(await file.text());
-      const next = importSchedule(getState(), data);
-      const count = next.payments.length - payments().length;
-      if (count) commit(next, `${count} payment schedule${count === 1 ? '' : 's'} imported.`);
-      else message('These payment schedules are already on this device.');
+      if (file.size > maxImportSize) throw Error('Payment schedule is too large.');
+      const text = await file.text();
+      if (importDialog.open) loadSchedule(text);
     } catch (error) {
-      message(error instanceof SyntaxError ? 'Choose a valid Balance payment schedule file.' : error.message);
+      importError.textContent = error.message;
     } finally {
       input.value = '';
     }

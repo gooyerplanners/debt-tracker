@@ -62,3 +62,6 @@ select[data-account]{background:var(--account-bg);border-color:var(--account-bor
 .estimate-label { display: flex; align-items: center; gap: .5rem; }
 .estimate-label input { width: auto; }
 #payment-error, #occurrence-error { color: #a22030; }
+
+#payment-import-text { box-sizing: border-box; width: 100%; padding: .65rem; border: 1px solid #cbdbcf; border-radius: .6rem; font: inherit; resize: vertical; }
+#payment-import-error { color: #a22030; }
