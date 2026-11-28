@@ -64,7 +64,7 @@ export function setupCalendar({ getState, save, money }) {
       const title = document.createElement('strong');
       title.textContent = item.payment.name;
       const detail = document.createElement('small');
-      detail.textContent = shortDate(item.date);
+      detail.textContent = [shortDate(item.date), item.payment.category].filter(Boolean).join(' · ');
       text.append(title, detail);
       name.append(text);
       const amount = button(money(item.amount), 'bill-amount', event => openOccurrence(item, event.currentTarget));
@@ -281,6 +281,9 @@ export function setupCalendar({ getState, save, money }) {
     $('payment-error').textContent = '';
     $('delete-payment').hidden = !payment;
     $('payment-name').value = payment?.name ?? '';
+    $('payment-category').value = payment?.category ?? '';
+    const categories = [...new Set(payments().map(p => p.category).filter(Boolean))].sort();
+    $('bill-categories').replaceChildren(...categories.map(category => new Option(category)));
     $('payment-amount').value = payment ? (payment.amount / 100).toFixed(2) : '';
     $('payment-start').value = payment?.start ?? (allBills ? selectedDate : upcomingDate ?? weekStart(localDate()));
     $('payment-repeat').value = payment?.repeat ?? 'once';
@@ -308,6 +311,7 @@ export function setupCalendar({ getState, save, money }) {
       const schedule = {
         id: editingId ?? crypto.randomUUID(),
         name: $('payment-name').value.trim(),
+        category: $('payment-category').value.trim(),
         icon,
         amount: amountInPence($('payment-amount').value),
         estimate: $('payment-estimate').checked,

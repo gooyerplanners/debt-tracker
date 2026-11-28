@@ -38,6 +38,7 @@ function occursOn(payment, date) {
 function validSchedule(p) {
   return object(p) && typeof p.id === 'string' && p.id.length > 0 && p.id.length <= 100 &&
     typeof p.name === 'string' && p.name.trim().length > 0 && p.name.length <= 60 &&
+    (p.category === undefined || (typeof p.category === 'string' && p.category.length <= 60)) &&
     (p.icon === undefined || p.icon === '' || isSingleEmoji(p.icon)) && amountValid(p.amount) && typeof p.estimate === 'boolean' && dateValid(p.start) &&
     ['once', 'weekly', 'monthly'].includes(p.repeat) &&
     (p.end === '' || (p.repeat !== 'once' && dateValid(p.end) && p.end >= p.start));

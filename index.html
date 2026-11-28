@@ -85,6 +85,9 @@
   <form id="payment-form">
     <h2 id="payment-title"></h2>
     <label for="payment-name">Name</label><input id="payment-name" maxlength="60" required>
+    <label for="payment-category">Category (optional)</label>
+    <input id="payment-category" maxlength="60" list="bill-categories" autocomplete="off">
+    <datalist id="bill-categories"></datalist>
     <label for="payment-icon">Emoji (optional)</label><input id="payment-icon" maxlength="32" autocomplete="off" placeholder="Choose one with your emoji keyboard">
     <label for="payment-amount">Amount (£)</label><input id="payment-amount" inputmode="decimal" required>
     <label class="estimate-label"><input type="checkbox" id="payment-estimate"> Estimated amount</label>
