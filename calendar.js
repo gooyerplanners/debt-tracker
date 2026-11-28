@@ -64,14 +64,23 @@ export function setupCalendar({ getState, save, money }) {
       const title = document.createElement('strong');
       title.textContent = item.payment.name;
       const detail = document.createElement('small');
-      detail.textContent = [shortDate(item.date), item.payment.category].filter(Boolean).join(' · ');
+      detail.textContent = shortDate(item.date);
       text.append(title, detail);
       name.append(text);
       const amount = button(money(item.amount), 'bill-amount', event => openOccurrence(item, event.currentTarget));
-      amount.setAttribute('aria-label', `Change amount for ${item.payment.name} on ${fullDate(item.date)}, ${money(item.amount)}`);
-      if (item.paid || item.estimate) {
+      const statuses = [item.paid && 'Paid', item.estimate && 'Estimate'].filter(Boolean);
+      const amountDetails = [item.payment.category, ...statuses].filter(Boolean);
+      amount.setAttribute('aria-label', [
+        `Change amount for ${item.payment.name} on ${fullDate(item.date)}`, money(item.amount), ...amountDetails
+      ].join(', '));
+      if (item.payment.category) {
+        const category = document.createElement('small');
+        category.textContent = item.payment.category;
+        amount.append(category);
+      }
+      if (statuses.length) {
         const status = document.createElement('small');
-        status.textContent = [item.paid && 'Paid', item.estimate && 'Estimate'].filter(Boolean).join(' · ');
+        status.textContent = statuses.join(' · ');
         amount.append(status);
       }
       // Keep a stable focus target when a modal save re-renders the list.
