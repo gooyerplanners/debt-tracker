@@ -19,8 +19,13 @@
       <button type="button" id="show-all" aria-pressed="false">All Bills</button>
     </div>
     <div id="upcoming-calendar">
-      <p id="upcoming-summary" class="muted">You have <strong id="upcoming-count"></strong> due within the next 7 days</p>
-      <div id="upcoming-days" class="month-days" role="group" aria-label="Next seven days"></div>
+      <p id="upcoming-summary" class="muted">You have <strong id="upcoming-count"></strong> due <span id="upcoming-window">within the next 7 days</span></p>
+      <div class="month-nav upcoming-week-nav">
+        <button type="button" id="previous-bill-week" aria-label="Previous week">‹</button>
+        <h2 id="upcoming-week-title" aria-live="polite"></h2>
+        <button type="button" id="next-bill-week" aria-label="Next week">›</button>
+      </div>
+      <div id="upcoming-days" role="group" aria-label="Swipe to browse upcoming weeks"></div>
     </div>
     <div id="all-bills-calendar" hidden>
       <div class="month-nav">
@@ -91,6 +96,16 @@
     <button type="button" class="outline" id="toggle-payment-status" hidden></button>
     <button type="button" class="outline danger" id="delete-payment" hidden>Delete payment schedule</button>
     <div class="dialog-actions"><button type="button" class="outline" id="cancel-payment">Cancel</button><button class="primary">Save payment</button></div>
+  </form>
+</dialog>
+<dialog id="bill-emoji-dialog" aria-labelledby="bill-emoji-title">
+  <form id="bill-emoji-form">
+    <h2 id="bill-emoji-title">Bill emoji</h2>
+    <p id="bill-emoji-name" class="muted"></p>
+    <label for="bill-emoji-input">Choose one emoji with your keyboard</label>
+    <input id="bill-emoji-input" maxlength="32" autocomplete="off" placeholder="Default emoji">
+    <p id="bill-emoji-error" role="alert"></p>
+    <div class="dialog-actions"><button type="button" class="outline" id="cancel-bill-emoji">Cancel</button><button class="primary">Done</button></div>
   </form>
 </dialog>
 <dialog id="occurrence-dialog" aria-labelledby="occurrence-title">

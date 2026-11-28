@@ -46,7 +46,12 @@ select[data-account]{background:var(--account-bg);border-color:var(--account-bor
 .bill-tabs button[aria-pressed="true"] { background: #fff; color: #173e35; border-color: #d2e3d6; }
 #upcoming-summary { margin: 0 0 .95rem; line-height: 1.5; }
 #upcoming-summary strong { color: #173e35; }
-#upcoming-days { background: #edf5ee; border-radius: 18px; padding: .8rem clamp(.35rem, 2.6vw, 1rem); }
+#upcoming-days { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; background: #edf5ee; border-radius: 18px; }
+#upcoming-days::-webkit-scrollbar { display: none; }
+#upcoming-days .upcoming-week-page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; padding: .8rem clamp(.35rem, 2.6vw, 1rem); }
+.upcoming-week-nav { margin-bottom: .55rem; }
+.upcoming-week-nav h2 { font-size: 1rem; }
+.upcoming-week-nav button:disabled { opacity: .5; cursor: default; }
 .upcoming-weekday { display: block; font-size: .75rem; font-weight: 700; color: #506959; margin-bottom: .55rem; }
 #upcoming-days .month-day { width: 100%; height: 62px; padding: .3rem 0; border-radius: 999px; font-size: .98rem; }
 #upcoming-days .day-marker { display: grid; place-items: center; background: #dcece0; min-width: 1.22rem; height: 1.22rem; padding: 0 .12rem; border-radius: 999px; color: #173e35; }
@@ -76,18 +81,18 @@ select[data-account]{background:var(--account-bg);border-color:var(--account-bor
 .week-totals > div { background: #edf5ee; border-radius: .8rem; padding: .65rem; }
 .week-totals dd { margin: .2rem 0 0; font-weight: 700; overflow-wrap: anywhere; }
 .payment-list { list-style: none; padding: 0; margin: .5rem 0 0; }
-.payment-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; align-items: stretch; border-bottom: 1px solid #e0ebe2; }
+.payment-list li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: .5rem; align-items: stretch; border-bottom: 1px solid #e0ebe2; }
 .payment-list li:last-child { border-bottom: 0; }
 .bill-name, .bill-amount { min-height: 70px; min-width: 0; padding: .65rem 0; border: 0; border-radius: .3rem; background: transparent; color: #173e35; }
 .bill-name { display: flex; gap: .65rem; align-items: center; text-align: left; overflow-wrap: anywhere; }
 .bill-amount { text-align: right; font-weight: 700; }
-.bill-icon { flex: 0 0 2.45rem; height: 2.45rem; display: grid; place-items: center; background: #e2f0e6; border-radius: 50%; font-size: 1.15rem; }
+.bill-icon { width: 44px; height: 44px; padding: 0; border: 0; align-self: center; display: grid; place-items: center; background: #e2f0e6; border-radius: 50%; font-size: 1.15rem; }
 .bill-name small, .bill-amount small { display: block; color: #516b5e; margin-top: .2rem; font-weight: 400; }
 .bill-empty { margin-bottom: 0; }
 #toggle-payment-status { margin: 0 .3rem .4rem 0; }
 .estimate-label { display: flex; align-items: center; gap: .5rem; }
 .estimate-label input { width: auto; }
-#payment-error, #occurrence-error { color: #a22030; }
+#payment-error, #occurrence-error, #bill-emoji-error { color: #a22030; }
 
 #payment-import-text { box-sizing: border-box; width: 100%; padding: .65rem; border: 1px solid #cbdbcf; border-radius: .6rem; font: inherit; resize: vertical; }
 #payment-import-error { color: #a22030; }
