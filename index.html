@@ -19,7 +19,7 @@
       <button type="button" id="show-all" aria-pressed="false">All Bills</button>
     </div>
     <div id="upcoming-calendar">
-      <p id="upcoming-summary" class="muted">You have <strong id="upcoming-count"></strong> due <span id="upcoming-window">within the next 7 days</span></p>
+      <p id="upcoming-summary" class="muted">You have <strong id="upcoming-count"></strong> scheduled this week</p>
       <div class="month-nav upcoming-week-nav">
         <button type="button" id="previous-bill-week" aria-label="Previous week">‹</button>
         <h2 id="upcoming-week-title" aria-live="polite"></h2>
@@ -45,7 +45,10 @@
     </div>
     <div id="bill-list"></div>
     <div class="bill-total">
-      <span id="bill-total-label">Total upcoming</span><strong id="bill-total-amount" aria-live="polite"></strong>
+      <span id="bill-total-label">Total for this week</span><strong id="bill-total-amount" aria-live="polite"></strong>
+    </div>
+    <div id="bill-outstanding" class="bill-outstanding" hidden>
+      <span id="bill-outstanding-label">Still to pay this week</span><strong id="bill-outstanding-amount" aria-live="polite"></strong>
     </div>
     <section id="bill-category-summary" aria-labelledby="bill-category-title" hidden>
       <h3 id="bill-category-title">Weekly totals by category</h3>

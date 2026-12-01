@@ -135,7 +135,7 @@ export function setupCalendar({ getState, save, money }) {
       return column;
     }));
   }
-  const weekStart = (today, index = upcomingWeek) => addDays(today, index * 7);
+  const weekStart = (today, index = upcomingWeek) => addDays(saturdayOf(today), index * 7);
 
   function fillUpcomingWeeks(today) {
     // Keep one page ready ahead of the visible week for the next swipe.
@@ -144,7 +144,7 @@ export function setupCalendar({ getState, save, money }) {
       const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
       const page = document.createElement('div');
       page.className = 'month-days upcoming-week-page';
-      renderDays(page, days, occurrences(payments(), start, days.at(-1), true), today, true);
+      renderDays(page, days, occurrences(payments(), start, days.at(-1)), today, true);
       weekStrip.append(page);
     }
     Array.from(weekStrip.children).forEach((page, index) => { page.inert = index !== upcomingWeek; });
@@ -153,14 +153,18 @@ export function setupCalendar({ getState, save, money }) {
     $('bills-list-title').textContent = title;
     $('bills-list-date').textContent = date ? fullDate(date) : '';
     renderList('bill-list', items, emptyText);
-    $('bill-total-label').textContent = date ? 'Total for this date' : 'Total upcoming';
-    $('bill-total-amount').textContent = money(paymentTotals(items).total);
+    const { total, outstanding } = paymentTotals(items);
+    $('bill-total-label').textContent = date ? 'Total for this date' : 'Total for this week';
+    $('bill-total-amount').textContent = money(total);
+    $('bill-outstanding').hidden = allBills;
+    $('bill-outstanding-label').textContent = date ? 'Still to pay for this date' : 'Still to pay this week';
+    $('bill-outstanding-amount').textContent = money(outstanding);
   }
   function renderCategoryTotals(items, showWeekTotal) {
     $('bill-category-summary').hidden = items.length === 0;
     const rows = paymentCategoryTotals(items);
     if (showWeekTotal && items.length) {
-      rows.unshift(['Total upcoming this week', paymentTotals(items).total]);
+      rows.unshift(['Total for this week', paymentTotals(items).total]);
     }
     $('bill-category-totals').replaceChildren(...rows.map(([category, total]) => {
       const row = document.createElement('div');
@@ -175,15 +179,14 @@ export function setupCalendar({ getState, save, money }) {
   function renderUpcomingList(today) {
     const start = weekStart(today);
     const end = addDays(start, 6);
-    const items = occurrences(payments(), start, end, true);
+    const items = occurrences(payments(), start, end);
     if (upcomingDate && (upcomingDate < start || upcomingDate > end)) upcomingDate = undefined;
     $('previous-bill-week').disabled = upcomingWeek === 0;
     $('upcoming-week-title').textContent = `${shortDate(start)} – ${shortDate(end)}`;
-    $('upcoming-window').textContent = upcomingWeek === 0 ? 'within the next 7 days' : 'this week';
     $('upcoming-count').textContent = `${items.length} ${items.length === 1 ? 'bill' : 'bills'}`;
     renderBillResults('Upcoming Bills', upcomingDate,
       upcomingDate ? items.filter(item => item.date === upcomingDate) : items,
-      upcomingDate ? 'No upcoming bills on this date.' : 'No unpaid bills this week.');
+      upcomingDate ? 'No bills on this date.' : 'No bills scheduled this week.');
     renderCategoryTotals(items, Boolean(upcomingDate));
   }
   function showUpcomingWeek(index, moveStrip = false) {
@@ -312,7 +315,7 @@ export function setupCalendar({ getState, save, money }) {
     const categories = [...new Set(payments().map(p => p.category).filter(Boolean))].sort();
     $('bill-categories').replaceChildren(...categories.map(category => new Option(category)));
     $('payment-amount').value = payment ? (payment.amount / 100).toFixed(2) : '';
-    $('payment-start').value = payment?.start ?? (allBills ? selectedDate : upcomingDate ?? weekStart(localDate()));
+    $('payment-start').value = payment?.start ?? (allBills ? selectedDate : upcomingDate ?? (upcomingWeek === 0 ? localDate() : weekStart(localDate())));
     $('payment-repeat').value = payment?.repeat ?? 'once';
     $('payment-end').value = payment?.end ?? '';
     $('payment-estimate').checked = payment?.estimate ?? false;

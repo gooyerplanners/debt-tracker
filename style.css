@@ -75,6 +75,7 @@ select[data-account]{background:var(--account-bg);border-color:var(--account-bor
 .bill-list-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .35rem 1rem; }
 .bill-list-heading > span:empty { display: none; }
 .bill-total { display: flex; justify-content: space-between; gap: .75rem; padding-top: .95rem; margin-top: .8rem; border-top: 1px solid #dce9df; color: #173e35; }
+.bill-outstanding { display: flex; justify-content: space-between; gap: .75rem; margin-top: .5rem; color: #516b5e; }
 #bill-category-summary { margin-top: 1.2rem; }
 #bill-category-title { margin: 0 0 .55rem; font-size: 1rem; }
 #bill-category-totals { margin: 0; }
