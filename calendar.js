@@ -1,5 +1,5 @@
 import { amountInPence } from './model.js';
-import { addDays, saturdayOf, importSchedule, isSingleEmoji, localDate, occurrences, paymentCategoryTotals, paymentTotals, saveSchedule, setOccurrence } from './payments.js';
+import { addDays, saturdayOf, importSchedule, isSingleEmoji, localDate, occurrences, paymentCategoryTotals, paymentNameKey, paymentTotals, saveSchedule, setOccurrence, sharedPaymentIcons } from './payments.js';
 
 const $ = id => document.getElementById(id);
 const formatDate = (date, options) => new Date(date + 'T00:00:00Z')
@@ -8,10 +8,6 @@ const monthOf = date => date.slice(0, 7) + '-01';
 const monthName = date => formatDate(date, { month: 'long', year: 'numeric' });
 const shortDate = date => formatDate(date, { day: 'numeric', month: 'short' });
 const defaultIcons = ['🌿', '🧾', '✨', '🌙', '🍃', '💫', '🪴', '🌻', '🫧', '🪻', '🌈', '🍀'];
-function billIcon(payment) {
-  const seed = [...payment.id].reduce((sum, char) => sum + char.codePointAt(0), 0);
-  return payment.icon || defaultIcons[seed % defaultIcons.length];
-}
 const fullDate = date => formatDate(date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 export function setupCalendar({ getState, save, money }) {
@@ -20,11 +16,17 @@ export function setupCalendar({ getState, save, money }) {
   let allBills = false;
   let upcomingDate;
   let upcomingWeek = 0;
-  let emojiPaymentId;
+  let emojiPaymentId, openedIcon;
+  let iconsByName = new Map();
   let scrollTimer;
   const weekStrip = $('upcoming-days');
   let editingId, selectedOccurrence, scheduleOccurrence;
   const payments = () => getState().payments ?? [];
+  const customIcon = payment => iconsByName.get(paymentNameKey(payment.name)) ?? '';
+  function billIcon(payment) {
+    const seed = [...paymentNameKey(payment.name)].reduce((sum, char) => sum + char.codePointAt(0), 0);
+    return customIcon(payment) || defaultIcons[seed % defaultIcons.length];
+  }
   const viewed = () => location.hash === '#calendar';
   const message = text => { $('calendar-message').textContent = text; };
   const commit = (next, status) => {
@@ -121,7 +123,7 @@ export function setupCalendar({ getState, save, money }) {
       marker.className = 'day-marker';
       marker.classList.toggle('day-marker-empty', !bills.length);
       marker.setAttribute('aria-hidden', 'true');
-      const representative = bills.find(item => item.payment.icon) ?? bills[0];
+      const representative = bills.find(item => customIcon(item.payment)) ?? bills[0];
       marker.textContent = representative ? billIcon(representative.payment) : '';
       day.append(marker);
       if (!weekly) return day;
@@ -215,6 +217,7 @@ export function setupCalendar({ getState, save, money }) {
 
   function render() {
     if (!viewed()) return;
+    iconsByName = sharedPaymentIcons(payments());
     const today = localDate();
     $('show-upcoming').setAttribute('aria-pressed', String(!allBills));
     $('show-all').setAttribute('aria-pressed', String(allBills));
@@ -307,7 +310,8 @@ export function setupCalendar({ getState, save, money }) {
     $('payment-title').textContent = payment?.name ?? 'Add bill';
     $('toggle-payment-status').hidden = !item;
     if (item) $('toggle-payment-status').textContent = `Mark ${shortDate(item.date)} ${item.paid ? 'unpaid' : 'paid'}`;
-    $('payment-icon').value = payment?.icon ?? '';
+    openedIcon = payment ? customIcon(payment) : '';
+    $('payment-icon').value = openedIcon;
     $('payment-error').textContent = '';
     $('delete-payment').hidden = !payment;
     $('payment-name').value = payment?.name ?? '';
@@ -349,7 +353,7 @@ export function setupCalendar({ getState, save, money }) {
         repeat,
         end: repeat === 'once' ? '' : $('payment-end').value
       };
-      commit(saveSchedule(getState(), schedule), 'Payment schedule saved.');
+      commit(saveSchedule(getState(), schedule, { iconChanged: icon !== openedIcon }), 'Payment schedule saved.');
       if (!editingId) {
         const today = localDate();
         const start = weekStart(today);
@@ -378,7 +382,7 @@ export function setupCalendar({ getState, save, money }) {
     returnControl = control.dataset.billControl;
     emojiPaymentId = payment.id;
     $('bill-emoji-name').textContent = payment.name;
-    $('bill-emoji-input').value = payment.icon ?? '';
+    $('bill-emoji-input').value = customIcon(payment);
     $('bill-emoji-error').textContent = '';
     $('bill-emoji-dialog').showModal();
   }

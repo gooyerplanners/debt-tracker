@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initialState, migrateState, validState } from './model.js';
-import { addDays, saturdayOf, importSchedule, occurrences, paymentCategoryTotals, paymentTotals, saveSchedule, setOccurrence } from './payments.js';
+import { addDays, saturdayOf, importSchedule, occurrences, paymentCategoryTotals, paymentTotals, saveSchedule, setOccurrence, sharedPaymentIcons } from './payments.js';
 
 const schedule = (fields = {}) => ({
   id: 'test-payment', name: 'Example payment', start: '2026-12-31', amount: 1234,
@@ -91,4 +91,24 @@ test('category totals use occurrence amounts for the selected unpaid week', () =
   const items = occurrences(payments, '2026-11-28', '2026-12-04', true);
   assert.deepEqual(paymentCategoryTotals(items), [['Utilities', 5801], ['', 1234]]);
   assert.equal(paymentTotals(items).total, 7035);
+});
+
+test('changing a bill emoji updates same-name schedules and preserves their occurrences', () => {
+  const rent = schedule({ id: 'rent-1', name: 'Example rent', icon: '🏡' });
+  const otherDate = schedule({ id: 'rent-2', name: 'example   RENT', repeat: 'once', icon: '🌱',
+    overrides: { '2026-12-31': { paid: true, amount: 2100 } } });
+  const unrelated = schedule({ id: 'water', name: 'Water', icon: '💧' });
+  let state = { ...initialState(), payments: [rent, otherDate, unrelated] };
+  assert.equal(sharedPaymentIcons(state.payments).get('example rent'), '🏡');
+  state = saveSchedule(state, { ...otherDate, icon: '🏠' });
+  assert.deepEqual(state.payments.map(p => p.icon), ['🏠', '🏠', '💧']);
+  assert.deepEqual(state.payments[1].overrides, otherDate.overrides);
+  state = saveSchedule(state, schedule({ id: 'rent-3', name: 'Example Rent', icon: '' }), { iconChanged: false });
+  assert.equal(state.payments[3].icon, '🏠');
+  state = saveSchedule(state, schedule({ id: 'rent-4', name: 'Example rent', icon: '🔑' }));
+  assert.deepEqual(state.payments.map(p => p.icon), ['🔑', '🔑', '💧', '🔑', '🔑']);
+  const laterRent = occurrences(state.payments, '2027-01-01', '2027-01-31').find(item => item.payment.id === rent.id);
+  assert.equal(laterRent.payment.icon, '🔑');
+  state = saveSchedule(state, { ...state.payments[0], icon: '' });
+  assert.deepEqual(state.payments.map(p => p.icon), ['', '', '💧', '', '']);
 });

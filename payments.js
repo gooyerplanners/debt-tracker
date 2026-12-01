@@ -50,14 +50,36 @@ export function validPayments(payments) {
         object(entry) && typeof entry.paid === 'boolean' &&
         (entry.amount === undefined || amountValid(entry.amount))));
 }
-export function saveSchedule(state, schedule) {
+export const paymentNameKey = name => name.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-GB');
+
+export function sharedPaymentIcons(payments) {
+  const icons = new Map();
+  for (const payment of payments) {
+    const key = paymentNameKey(payment.name);
+    if (payment.icon && !icons.has(key)) icons.set(key, payment.icon);
+  }
+  return icons;
+}
+
+export function saveSchedule(state, schedule, { iconChanged = schedule.icon !== undefined } = {}) {
   if (!validSchedule(schedule)) throw Error('Enter a name, positive amount and valid dates. The end date must be on or after the first due date.');
   const payments = state.payments ?? [];
   const existing = payments.find(p => p.id === schedule.id);
   const overrides = Object.fromEntries(Object.entries(existing?.overrides ?? {})
     .filter(([date]) => occursOn(schedule, date)));
-  const payment = { ...schedule, overrides };
-  return { ...state, payments: existing ? payments.map(p => p.id === payment.id ? payment : p) : [...payments, payment] };
+  const nameKey = paymentNameKey(schedule.name);
+  const icons = sharedPaymentIcons(payments);
+  const icon = iconChanged ? schedule.icon ?? '' :
+    icons.get(nameKey) ?? (existing && icons.get(paymentNameKey(existing.name))) ?? '';
+  const payment = { ...schedule, icon, overrides };
+  const updated = existing ? payments : [...payments, payment];
+  return {
+    ...state,
+    payments: updated.map(p => {
+      if (p.id === payment.id) return payment;
+      return paymentNameKey(p.name) === nameKey && p.icon !== icon ? { ...p, icon } : p;
+    })
+  };
 }
 export function importSchedule(state, file) {
   if (file?.format !== 'balance-payment-schedule-v1' || !validPayments(file.payments)) {
