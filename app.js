@@ -1,5 +1,5 @@
 import { setupCalendar } from './calendar.js';
-import { editBudget, deleteBudget, initialBudgets, createBudget, adjustBudget, mainBudgets, subBudgets, unassignedBudget, accountNames, createAccount, initialState, amountInPence, updateBalance, validState, migrateState } from './model.js';
+import { editBudget, deleteBudget, initialBudgets, createBudget, adjustBudget, transferBudget, mainBudgets, subBudgets, unassignedBudget, accountNames, createAccount, initialState, amountInPence, updateBalance, validState, migrateState } from './model.js';
 const $ = id => document.getElementById(id);
 const arrow = '<svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg>';
 const key = 'balance-debt-tracker-v1';
@@ -174,6 +174,7 @@ function refreshBudgetDialog() {
   $('back-to-main-budget').textContent = parent ? `‹ ${parent.name}` : '';
   $('back-to-main-budget').onclick = () => { if (parent) openBudget(parent.id); };
   $('sub-budgets').hidden = Boolean(parent);
+  $('transfer-budget').hidden = budgets.length < 2;
   $('add-budget-money').textContent = parent ? '＋ Allocate more' : '＋ Add';
   $('budget-unassigned').hidden = false;
   $('budget-unassigned').textContent = parent
@@ -183,11 +184,19 @@ function refreshBudgetDialog() {
     const entry = document.createElement('button');
     entry.type = 'button';
     entry.className = 'outline sub-budget-entry';
-    const name = document.createElement('span');
-    name.textContent = `${child.icon} ${child.name}`;
-    const amount = document.createElement('strong');
-    amount.textContent = money(child.remaining);
-    entry.append(name, amount);
+    entry.innerHTML = '<strong class="sub-budget-name"></strong><span class="budget-track" aria-hidden="true"><span></span></span><span class="budget-amounts"><strong></strong><span></span></span>';
+    entry.querySelector('.sub-budget-name').textContent = `${child.icon} ${child.name}`;
+    const startingAmount = child.startingAmount ?? child.allocated;
+    const barMaximum = Math.max(startingAmount, child.allocated);
+    entry.querySelector('.budget-track > span').style.width = `${barMaximum ? child.remaining / barMaximum * 100 : 0}%`;
+    entry.querySelector('.budget-amounts strong').textContent = `${money(child.remaining)} remaining`;
+    entry.querySelector('.budget-amounts > span').textContent = `${money(child.allocated)} allocated`;
+    if (startingAmount !== child.allocated) {
+      const starting = document.createElement('span');
+      starting.className = 'sub-budget-starting muted';
+      starting.textContent = `Started with ${money(startingAmount)}`;
+      entry.append(starting);
+    }
     entry.onclick = () => openBudget(child.id);
     return entry;
   }));
@@ -207,6 +216,35 @@ $('add-sub-budget').onclick = () => {
   if (!parent) return;
   $('budget-dialog').close();
   openAllocationForm(undefined, parent);
+};
+const transferDialog = $('budget-transfer-dialog');
+$('transfer-budget').onclick = () => {
+  const budgets = state.budgets ?? initialBudgets();
+  const source = budgets.find(b => b.id === selectedBudget);
+  if (!source) return;
+  const options = mainBudgets(budgets).flatMap(main =>
+    [main, ...subBudgets(budgets, main.id)].filter(b => b !== source).map(b =>
+      new Option(b === main ? main.name : `${main.name} / ${b.name}`, b.id)));
+  $('budget-transfer-form').reset();
+  $('budget-transfer-to').replaceChildren(new Option('Choose an allocation', ''), ...options);
+  const available = source.parentId === undefined ? unassignedBudget(budgets, source) : source.remaining;
+  $('budget-transfer-source').textContent = `From ${source.name} · ${money(available)} available`;
+  $('budget-transfer-error').textContent = '';
+  $('budget-dialog').close();
+  transferDialog.showModal();
+};
+$('cancel-budget-transfer').onclick = () => transferDialog.close();
+transferDialog.addEventListener('close', () => openBudget(selectedBudget));
+$('budget-transfer-form').onsubmit = event => {
+  event.preventDefault();
+  try {
+    const amount = amountInPence($('budget-transfer-amount').value);
+    const next = transferBudget(state, selectedBudget, $('budget-transfer-to').value, amount);
+    if (save(next)) transferDialog.close();
+    else $('budget-transfer-error').textContent = 'Could not save the transfer on this device.';
+  } catch (error) {
+    $('budget-transfer-error').textContent = error.message;
+  }
 };
 $('cancel-budget').onclick = () => $('budget-dialog').close();
 $('budget-form').onsubmit = e => {

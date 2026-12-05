@@ -55,7 +55,8 @@ export function validBudgets(items) {
   if (!Array.isArray(items) || new Set(items.map(b => b?.id)).size !== items.length ||
       !items.every(b => b && typeof b.id === 'string' && validName(b.name) && typeof b.icon === 'string' &&
         b.icon.length <= 12 && Number.isSafeInteger(b.remaining) && b.remaining >= 0 &&
-        Number.isSafeInteger(b.allocated) && b.allocated >= b.remaining)) return false;
+        Number.isSafeInteger(b.allocated) && b.allocated >= b.remaining &&
+        (b.startingAmount === undefined || (Number.isSafeInteger(b.startingAmount) && b.startingAmount >= 0)))) return false;
   const mains = mainBudgets(items);
   const mainIds = new Set(mains.map(b => b.id));
   return items.every(b => b.parentId === undefined || mainIds.has(b.parentId)) &&
@@ -100,9 +101,41 @@ export function adjustBudget(state, id, amount, action) {
   const allocated = budget.allocated + (adding ? amount : 0);
   if (!Number.isSafeInteger(allocated)) throw new Error('This amount is too large.');
   const updated = budgets.map(b => {
-    if (b.id === id) return {...b, remaining, allocated};
+    if (b.id === id) return adding ? withAllocation(b, remaining, allocated) : {...b, remaining};
     if (b === parent && !adding) return {...b, remaining: b.remaining - amount};
     return b;
+  });
+  return {...state, budgets: updated};
+}
+
+function withAllocation(budget, remaining, allocated) {
+  return {...budget, remaining, allocated, startingAmount: budget.startingAmount ?? budget.allocated};
+}
+
+export function transferBudget(state, fromId, toId, amount) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error('Enter an amount greater than £0.');
+  const budgets = state.budgets ?? initialBudgets();
+  const source = budgets.find(b => b.id === fromId);
+  const destination = budgets.find(b => b.id === toId);
+  if (!source || !destination || source === destination) throw new Error('Choose a different allocation.');
+  const available = source.parentId === undefined ? unassignedBudget(budgets, source) : source.remaining;
+  if (amount > available) throw new Error('This is more than the amount available to transfer.');
+
+  const changes = new Map();
+  function apply(budget, change) {
+    changes.set(budget.id, (changes.get(budget.id) ?? 0) + change);
+    if (budget.parentId !== undefined) {
+      changes.set(budget.parentId, (changes.get(budget.parentId) ?? 0) + change);
+    }
+  }
+  apply(source, -amount);
+  apply(destination, amount);
+  const updated = budgets.map(b => {
+    const change = changes.get(b.id);
+    if (!change) return b;
+    const allocated = b.allocated + change;
+    if (!Number.isSafeInteger(allocated)) throw new Error('This amount is too large.');
+    return withAllocation(b, b.remaining + change, allocated);
   });
   return {...state, budgets: updated};
 }

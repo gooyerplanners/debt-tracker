@@ -109,7 +109,9 @@ select[data-account]{background:var(--account-bg);border-color:var(--account-bor
 #sub-budgets .section-heading { margin: .8rem 0 .45rem; gap: .5rem; flex-wrap: wrap; }
 #sub-budgets-title { margin: 0; font-size: 1rem; }
 #sub-budget-list { display: grid; gap: .4rem; }
-.sub-budget-entry { display: flex; justify-content: space-between; text-align: left; gap: .6rem; }
-.sub-budget-entry span { overflow-wrap: anywhere; }
-.sub-budget-entry strong { white-space: nowrap; }
+.sub-budget-entry { display: block; text-align: left; --budget-colour: #78b6a0; }
+.sub-budget-name { overflow-wrap: anywhere; }
+.sub-budget-entry .budget-track { height: 5px; margin: .45rem 0; }
+.sub-budget-entry .budget-amounts { flex-wrap: wrap; gap: .15rem .6rem; }
+.sub-budget-starting { display: block; margin-top: .2rem; }
 #back-to-main-budget { margin-bottom: .5rem; }
