@@ -104,3 +104,12 @@ select[data-account]{background:var(--account-bg);border-color:var(--account-bor
 #payment-import-error { color: #a22030; }
 
 #week-payday { margin: .45rem 0 .65rem; }
+
+#sub-budgets { margin-bottom: 1rem; }
+#sub-budgets .section-heading { margin: .8rem 0 .45rem; gap: .5rem; flex-wrap: wrap; }
+#sub-budgets-title { margin: 0; font-size: 1rem; }
+#sub-budget-list { display: grid; gap: .4rem; }
+.sub-budget-entry { display: flex; justify-content: space-between; text-align: left; gap: .6rem; }
+.sub-budget-entry span { overflow-wrap: anywhere; }
+.sub-budget-entry strong { white-space: nowrap; }
+#back-to-main-budget { margin-bottom: .5rem; }

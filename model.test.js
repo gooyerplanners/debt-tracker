@@ -73,3 +73,31 @@ test('allocation edits preserve money and deletion persists without affecting de
   assert.equal(s.balances.Flex, 0);
   assert.ok(validState(s));
 });
+
+test('sub-budget spending reduces the main budget and preserves sibling pots', async () => {
+  const { createBudget, adjustBudget, deleteBudget, unassignedBudget, mainBudgets } = await import('./model.js');
+  let state = createBudget(initialState(), 'Main', 150000);
+  const main = state.budgets[0];
+  state = createBudget(state, 'Manchester', 25000, '⚽', main.id);
+  state = createBudget(state, 'Bills', 50000, '🧾', main.id);
+  const [, manchester, bills] = state.budgets;
+  assert.equal(unassignedBudget(state.budgets, main), 75000);
+  assert.throws(() => createBudget(state, 'Too much', 75001, '🧾', main.id), /unassigned/);
+  assert.throws(() => createBudget(state, 'Too deep', 100, '🧾', manchester.id), /main budget/);
+  assert.throws(() => adjustBudget(state, main.id, 75001, 'remove'), /unassigned/);
+  assert.throws(() => adjustBudget(state, manchester.id, 25001, 'remove'), /remaining/);
+
+  state = adjustBudget(state, manchester.id, 15559, 'remove');
+  assert.deepEqual(state.budgets.map(b => b.remaining), [134441, 9441, 50000]);
+  assert.equal(state.budgets[2], bills);
+  assert.deepEqual(mainBudgets(state.budgets).map(b => b.remaining), [134441]);
+  state = adjustBudget(state, manchester.id, 1000, 'add');
+  assert.deepEqual(state.budgets.map(b => b.remaining), [134441, 10441, 50000]);
+  assert.equal(unassignedBudget(state.budgets, state.budgets[0]), 74000);
+  assert.ok(validState(JSON.parse(JSON.stringify(state))));
+  assert.equal(validState({...state, budgets: state.budgets.slice(1)}), false);
+  state = deleteBudget(state, manchester.id);
+  assert.equal(state.budgets[0].remaining, 134441);
+  assert.equal(unassignedBudget(state.budgets, state.budgets[0]), 84441);
+  assert.deepEqual(deleteBudget(state, main.id).budgets, []);
+});

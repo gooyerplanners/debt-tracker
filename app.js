@@ -1,10 +1,10 @@
 import { setupCalendar } from './calendar.js';
-import { editBudget, deleteBudget, initialBudgets, createBudget, adjustBudget, accountNames, createAccount, initialState, amountInPence, updateBalance, validState, migrateState } from './model.js';
+import { editBudget, deleteBudget, initialBudgets, createBudget, adjustBudget, mainBudgets, subBudgets, unassignedBudget, accountNames, createAccount, initialState, amountInPence, updateBalance, validState, migrateState } from './model.js';
 const $ = id => document.getElementById(id);
 const arrow = '<svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg>';
 const key = 'balance-debt-tracker-v1';
 const money = n => new Intl.NumberFormat('en-GB', {style:'currency',currency:'GBP'}).format(n/100);
-let selectedBudget, editingBudget;
+let selectedBudget, editingBudget, newBudgetParent, returnToBudget;
 let historyExpanded = false;
 let state = initialState(), action = 'pay', editing, deferredInstall;
 try { const saved = localStorage.getItem(key); if (saved) { const parsed = migrateState(JSON.parse(saved)); if (!validState(parsed)) throw Error(); state = parsed; } }
@@ -145,7 +145,7 @@ if ('serviceWorker' in navigator) {
 }
 
 function renderBudgets() {
-  const budgets = state.budgets ?? initialBudgets();
+  const budgets = mainBudgets(state.budgets ?? initialBudgets());
   $('budget-total').textContent = money(budgets.reduce((sum, b) => sum + b.remaining, 0));
   $('budget-empty').hidden = budgets.length > 0;
   $('budget-list').replaceChildren(...budgets.map((b, i) => {
@@ -159,25 +159,62 @@ function renderBudgets() {
     card.querySelector('.budget-amounts strong').textContent = `${money(b.remaining)} remaining`;
     card.querySelector('.budget-amounts > span').textContent = money(b.allocated);
     card.setAttribute('aria-label', `${b.name}, ${money(b.remaining)} remaining of ${money(b.allocated)}. Add or remove money`);
-    card.onclick = () => {
-      selectedBudget = b.id;
-      $('budget-title').textContent = b.name;
-      $('budget-remaining').textContent = `${money(b.remaining)} remaining`;
-      $('budget-amount').value = '';
-      $('budget-error').textContent = '';
-      $('budget-dialog').showModal();
-    };
+    card.onclick = () => openBudget(b.id);
     return card;
   }));
 }
+function refreshBudgetDialog() {
+  const budgets = state.budgets ?? initialBudgets();
+  const budget = budgets.find(b => b.id === selectedBudget);
+  if (!budget) return;
+  const parent = budgets.find(b => b.id === budget.parentId);
+  $('budget-title').textContent = budget.name;
+  $('budget-remaining').textContent = `${money(budget.remaining)} remaining`;
+  $('back-to-main-budget').hidden = !parent;
+  $('back-to-main-budget').textContent = parent ? `‹ ${parent.name}` : '';
+  $('back-to-main-budget').onclick = () => { if (parent) openBudget(parent.id); };
+  $('sub-budgets').hidden = Boolean(parent);
+  $('add-budget-money').textContent = parent ? '＋ Allocate more' : '＋ Add';
+  $('budget-unassigned').hidden = false;
+  $('budget-unassigned').textContent = parent
+    ? `${money(parent.remaining)} remaining in ${parent.name} · ${money(unassignedBudget(budgets, parent))} unassigned`
+    : `${money(unassignedBudget(budgets, budget))} unassigned`;
+  $('sub-budget-list').replaceChildren(...subBudgets(budgets, budget.id).map(child => {
+    const entry = document.createElement('button');
+    entry.type = 'button';
+    entry.className = 'outline sub-budget-entry';
+    const name = document.createElement('span');
+    name.textContent = `${child.icon} ${child.name}`;
+    const amount = document.createElement('strong');
+    amount.textContent = money(child.remaining);
+    entry.append(name, amount);
+    entry.onclick = () => openBudget(child.id);
+    return entry;
+  }));
+}
+function openBudget(id) {
+  if (!(state.budgets ?? initialBudgets()).some(b => b.id === id)) return;
+  selectedBudget = id;
+  refreshBudgetDialog();
+  $('budget-amount').value = '';
+  $('budget-error').textContent = '';
+  const dialog = $('budget-dialog');
+  if (!dialog.open) dialog.showModal();
+  else $('budget-title').focus();
+}
+$('add-sub-budget').onclick = () => {
+  const parent = mainBudgets(state.budgets ?? initialBudgets()).find(b => b.id === selectedBudget);
+  if (!parent) return;
+  $('budget-dialog').close();
+  openAllocationForm(undefined, parent);
+};
 $('cancel-budget').onclick = () => $('budget-dialog').close();
 $('budget-form').onsubmit = e => {
   e.preventDefault();
   try {
     const amount = amountInPence($('budget-amount').value.trim());
     if (save(adjustBudget(state, selectedBudget, amount, e.submitter.value))) {
-      const b = state.budgets.find(b => b.id === selectedBudget);
-      $('budget-remaining').textContent = `${money(b.remaining)} remaining`;
+      refreshBudgetDialog();
       $('budget-amount').value = '';
       $('budget-error').textContent = '';
     }
@@ -194,17 +231,22 @@ $('new-budget-form').onsubmit = e => {
     }
     const value = $('new-budget-amount').value.trim();
     const amount = /^0(?:\.0{1,2})?$/.test(value) ? 0 : amountInPence(value);
-    if (save(createBudget(state, $('new-budget-name').value, amount, $('new-budget-icon').value))) $('new-budget-dialog').close();
+    if (save(createBudget(state, $('new-budget-name').value, amount, $('new-budget-icon').value, newBudgetParent))) $('new-budget-dialog').close();
   } catch (error) { $('new-budget-error').textContent = error.message; }
 };
 
 $('history-toggle').onclick = () => { historyExpanded = !historyExpanded; render(); };
-function openAllocationForm(budget) {
+function openAllocationForm(budget, parent) {
   editingBudget = budget?.id;
+  newBudgetParent = parent?.id;
+  returnToBudget = budget?.id ?? parent?.id;
   $('new-budget-form').reset();
   $('new-budget-error').textContent = '';
-  $('allocation-form-title').textContent = budget ? 'Edit allocation' : 'Add spending allocation';
-  $('save-allocation').textContent = budget ? 'Save changes' : 'Add allocation';
+  $('allocation-form-title').textContent = budget ? 'Edit allocation' : parent ? 'Add sub-budget' : 'Add spending allocation';
+  $('new-budget-parent').hidden = !parent;
+  $('new-budget-parent').textContent = parent
+    ? `${money(unassignedBudget(state.budgets, parent))} available to assign from ${parent.name}.` : '';
+  $('save-allocation').textContent = budget ? 'Save changes' : parent ? 'Add sub-budget' : 'Add allocation';
   $('starting-budget-field').hidden = !!budget;
   $('new-budget-amount').required = !budget;
   if (budget) {
@@ -213,6 +255,11 @@ function openAllocationForm(budget) {
   }
   $('new-budget-dialog').showModal();
 }
+$('new-budget-dialog').addEventListener('close', () => {
+  const id = returnToBudget;
+  returnToBudget = undefined;
+  if (id) openBudget(id);
+});
 $('edit-budget').onclick = () => {
   const budget = (state.budgets ?? initialBudgets()).find(b => b.id === selectedBudget);
   if (!budget) return;
@@ -220,8 +267,15 @@ $('edit-budget').onclick = () => {
   openAllocationForm(budget);
 };
 $('delete-budget').onclick = () => {
-  const budget = (state.budgets ?? initialBudgets()).find(b => b.id === selectedBudget);
-  if (budget && confirm(`Delete “${budget.name}” and its remaining ${money(budget.remaining)} allocation? Your debt balances will stay the same.`)) {
-    if (save(deleteBudget(state, budget.id))) $('budget-dialog').close();
+  const budgets = state.budgets ?? initialBudgets();
+  const budget = budgets.find(b => b.id === selectedBudget);
+  if (!budget) return;
+  const children = subBudgets(budgets, budget.id);
+  const consequence = budget.parentId !== undefined
+    ? ` ${money(budget.remaining)} will become unassigned in the main budget.`
+    : children.length ? ` This will also delete its ${children.length} sub-budget${children.length === 1 ? '' : 's'}.` : '';
+  if (confirm(`Delete “${budget.name}”?${consequence}`) && save(deleteBudget(state, budget.id))) {
+    if (budget.parentId !== undefined) openBudget(budget.parentId);
+    else $('budget-dialog').close();
   }
 };

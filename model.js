@@ -46,30 +46,65 @@ export function migrateState(state) {
 }
 
 export const initialBudgets = () => [];
+export const mainBudgets = budgets => budgets.filter(b => b.parentId === undefined);
+export const subBudgets = (budgets, id) => budgets.filter(b => b.parentId === id);
+export const unassignedBudget = (budgets, main) =>
+  main.remaining - subBudgets(budgets, main.id).reduce((sum, child) => sum + child.remaining, 0);
+
 export function validBudgets(items) {
-  return Array.isArray(items) && new Set(items.map(b => b?.id)).size === items.length && items.every(b => b && typeof b.id === 'string' && validName(b.name) && typeof b.icon === 'string' && b.icon.length <= 12 && Number.isSafeInteger(b.remaining) && b.remaining >= 0 && Number.isSafeInteger(b.allocated) && b.allocated >= b.remaining);
+  if (!Array.isArray(items) || new Set(items.map(b => b?.id)).size !== items.length ||
+      !items.every(b => b && typeof b.id === 'string' && validName(b.name) && typeof b.icon === 'string' &&
+        b.icon.length <= 12 && Number.isSafeInteger(b.remaining) && b.remaining >= 0 &&
+        Number.isSafeInteger(b.allocated) && b.allocated >= b.remaining)) return false;
+  const mains = mainBudgets(items);
+  const mainIds = new Set(mains.map(b => b.id));
+  return items.every(b => b.parentId === undefined || mainIds.has(b.parentId)) &&
+    mains.every(b => unassignedBudget(items, b) >= 0);
 }
-export function createBudget(state, name, amount, icon = '🧾') {
+
+export function createBudget(state, name, amount, icon = '🧾', parentId) {
   name = String(name).trim();
   const budgets = state.budgets ?? initialBudgets();
   if (!validName(name)) throw new Error('Enter a name between 1 and 60 characters.');
-  if (budgets.some(b => b.name.toLowerCase() === name.toLowerCase())) throw new Error('An allocation with this name already exists.');
+  if (budgets.some(b => b.parentId === parentId && b.name.toLowerCase() === name.toLowerCase())) {
+    throw new Error('An allocation with this name already exists here.');
+  }
   if (!Number.isSafeInteger(amount) || amount < 0) throw new Error('Enter a valid budget amount.');
   icon = validateBudgetIcon(icon);
-  return {...state, budgets: [...budgets, {id: crypto.randomUUID(), name, icon, remaining: amount, allocated: amount}]};
+  const budget = {id: crypto.randomUUID(), name, icon, remaining: amount, allocated: amount};
+  if (parentId !== undefined) {
+    const parent = mainBudgets(budgets).find(b => b.id === parentId);
+    if (!parent) throw new Error('Choose a main budget.');
+    if (amount > unassignedBudget(budgets, parent)) throw new Error('This is more than the main budget has unassigned.');
+    budget.parentId = parentId;
+  }
+  return {...state, budgets: [...budgets, budget]};
 }
 export function adjustBudget(state, id, amount, action) {
   if (!Number.isSafeInteger(amount) || amount <= 0 || !['add', 'remove'].includes(action)) throw new Error('Enter an amount greater than £0.');
   const budgets = state.budgets ?? initialBudgets();
-  if (!budgets.some(b => b.id === id)) throw new Error('Choose an allocation.');
-  return {...state, budgets: budgets.map(b => {
-    if (b.id !== id) return b;
-    const remaining = b.remaining + (action === 'add' ? amount : -amount);
-    const allocated = b.allocated + (action === 'add' ? amount : 0);
-    if (remaining < 0) throw new Error('That is more than the amount remaining.');
-    if (!Number.isSafeInteger(remaining) || !Number.isSafeInteger(allocated)) throw new Error('This amount is too large.');
-    return {...b, remaining, allocated};
-  })};
+  const budget = budgets.find(b => b.id === id);
+  if (!budget) throw new Error('Choose an allocation.');
+  const parent = budgets.find(b => b.id === budget.parentId);
+  const adding = action === 'add';
+  const available = parent ? budget.remaining : unassignedBudget(budgets, budget);
+  if (!adding && amount > available) {
+    throw new Error(available < budget.remaining
+      ? 'This is more than the unassigned amount. Record spending from the relevant sub-budget.'
+      : 'That is more than the amount remaining.');
+  }
+  if (adding && parent && amount > unassignedBudget(budgets, parent)) {
+    throw new Error('This is more than the main budget has unassigned.');
+  }
+  const remaining = budget.remaining + (adding ? amount : -amount);
+  const allocated = budget.allocated + (adding ? amount : 0);
+  if (!Number.isSafeInteger(allocated)) throw new Error('This amount is too large.');
+  const updated = budgets.map(b => {
+    if (b.id === id) return {...b, remaining, allocated};
+    if (b === parent && !adding) return {...b, remaining: b.remaining - amount};
+    return b;
+  });
+  return {...state, budgets: updated};
 }
 
 function validateBudgetIcon(icon) {
@@ -80,14 +115,15 @@ function validateBudgetIcon(icon) {
 export function editBudget(state, id, name, icon) {
   const budgets = state.budgets ?? initialBudgets();
   name = String(name).trim();
-  if (!budgets.some(b => b.id === id)) throw new Error('Choose an allocation.');
+  const budget = budgets.find(b => b.id === id);
+  if (!budget) throw new Error('Choose an allocation.');
   if (!validName(name)) throw new Error('Enter a name between 1 and 60 characters.');
-  if (budgets.some(b => b.id !== id && b.name.toLowerCase() === name.toLowerCase())) throw new Error('An allocation with this name already exists.');
+  if (budgets.some(b => b.id !== id && b.parentId === budget.parentId && b.name.toLowerCase() === name.toLowerCase())) throw new Error('An allocation with this name already exists.');
   icon = validateBudgetIcon(icon);
   return {...state, budgets: budgets.map(b => b.id === id ? {...b, name, icon} : b)};
 }
 export function deleteBudget(state, id) {
   const budgets = state.budgets ?? initialBudgets();
   if (!budgets.some(b => b.id === id)) throw new Error('Choose an allocation.');
-  return {...state, budgets: budgets.filter(b => b.id !== id)};
+  return {...state, budgets: budgets.filter(b => b.id !== id && b.parentId !== id)};
 }
